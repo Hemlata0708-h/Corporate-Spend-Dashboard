@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corporate Spend Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #fef3c7 0%, #fed7aa 50%, #fef08a 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: #78350f;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: #92400e;
+            font-size: 1.1rem;
+        }
+
+        .currency-toggle {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .currency-btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+
+        .currency-btn.active {
+            background: linear-gradient(135deg, #d97706, #ea580c);
+            color: white;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .currency-btn:not(.active) {
+            background: white;
+            color: #92400e;
+            border: 2px solid #fde68a;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            border: 2px solid #fde68a;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .stat-icon {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-label {
+            color: #92400e;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: bold;
+            color: #78350f;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            border: 2px solid #fde68a;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .chart-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #78350f;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-bar {
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-bar-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .chart-bar-label {
+            font-weight: 600;
+            color: #92400e;
+        }
+
+        .chart-bar-value {
+            font-weight: bold;
+            color: #78350f;
+        }
+
+        .chart-bar-track {
+            width: 100%;
+            height: 0.75rem;
+            background: #fef3c7;
+            border-radius: 1rem;
+            overflow: hidden;
+        }
+
+        .chart-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #ea580c);
+            border-radius: 1rem;
+            transition: width 0.5s ease;
+        }
+
+        .filters-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            border: 2px solid #fde68a;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+        }
+
+        .filters-header {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #78350f;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        .filter-group label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #92400e;
+            margin-bottom: 0.5rem;
+        }
+
+        .filter-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #fde68a;
+            border-radius: 0.5rem;
+            background: #fef3c7;
+            color: #78350f;
+            font-size: 1rem;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .filter-group select:focus {
+            border-color: #f97316;
+        }
+
+        .table-card {
+            background: white;
+            border-radius: 1rem;
+            border: 2px solid #fde68a;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: linear-gradient(90deg, #fef3c7, #fed7aa);
+        }
+
+        th {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            font-weight: bold;
+            color: #78350f;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        th:hover {
+            color: #ea580c;
+        }
+
+        td {
+            padding: 1rem 1.5rem;
+            color: #92400e;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #fef3c7;
+        }
+
+        tbody tr:nth-child(odd) {
+            background: white;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .status-approved {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #a16207;
+        }
+
+        .pagination {
+            background: white;
+            border-radius: 1rem;
+            padding: 1rem 1.5rem;
+            border: 2px solid #fde68a;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pagination-info {
+            color: #92400e;
+            font-size: 0.9rem;
+        }
+
+        .pagination-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .page-btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: #fde68a;
+        }
+
+        .page-btn.active {
+            background: linear-gradient(135deg, #d97706, #ea580c);
+            color: white;
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 1024px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            h1 {
+                font-size: 1.75rem;
+            }
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div>
+                <h1>Corporate Spend Dashboard</h1>
+                <p class="subtitle">Real-time financial analytics and transaction management</p>
+            </div>
+            <div class="currency-toggle">
+                <button class="currency-btn active" onclick="changeCurrency('USD')">USD</button>
+                <button class="currency-btn" onclick="changeCurrency('INR')">INR</button>
+                <button class="currency-btn" onclick="changeCurrency('SGD')">SGD</button>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon" style="background: #fef3c7;">💰</div>
+                    <div style="color: #16a34a; font-size: 1.5rem;">↗</div>
+                </div>
+                <p class="stat-label">Total Spend</p>
+                <p class="stat-value" id="totalSpend">$0</p>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon" style="background: #fed7aa;">📊</div>
+                    <div style="color: #92400e; font-size: 1.5rem;">📅</div>
+                </div>
+                <p class="stat-label">Avg Transaction</p>
+                <p class="stat-value" id="avgTransaction">$0</p>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon" style="background: #fef08a;">💳</div>
+                    <div style="color: #92400e; font-size: 1.5rem;">🏢</div>
+                </div>
+                <p class="stat-label">Total Transactions</p>
+                <p class="stat-value" id="totalTransactions">0</p>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon" style="background: #dcfce7;">✅</div>
+                    <div style="color: #16a34a; font-size: 1.5rem;">↗</div>
+                </div>
+                <p class="stat-label">Approved</p>
+                <p class="stat-value" id="approvedCount">0</p>
+            </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="chart-card">
+            <h3 class="chart-title">Top 5 Categories by Spend</h3>
+            <div id="chartContainer"></div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters-card">
+            <div class="filters-header">🔍 Filters</div>
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label>Category</label>
+                    <select id="filterCategory" onchange="applyFilters()">
+                        <option value="All">All Categories</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Department</label>
+                    <select id="filterDepartment" onchange="applyFilters()">
+                        <option value="All">All Departments</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Status</label>
+                    <select id="filterStatus" onchange="applyFilters()">
+                        <option value="All">All Status</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Pending">Pending</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th onclick="sortTable('id')">ID ⇅</th>
+                        <th onclick="sortTable('vendor')">Vendor ⇅</th>
+                        <th onclick="sortTable('category')">Category ⇅</th>
+                        <th onclick="sortTable('department')">Department ⇅</th>
+                        <th onclick="sortTable('amount')">Amount ⇅</th>
+                        <th onclick="sortTable('date')">Date ⇅</th>
+                        <th onclick="sortTable('status')">Status ⇅</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination">
+            <p class="pagination-info" id="paginationInfo">Showing 1 to 10 of 100 transactions</p>
+            <div class="pagination-buttons">
+                <button class="page-btn" onclick="previousPage()" id="prevBtn">← Previous</button>
+                <div id="pageNumbers"></div>
+                <button class="page-btn" onclick="nextPage()" id="nextBtn">Next →</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data
+        const vendors = ['Amazon AWS', 'Microsoft Azure', 'Google Cloud', 'Salesforce', 'Adobe', 'Oracle', 'SAP', 'IBM', 'Zoom', 'Slack'];
+        const categories = ['Cloud Services', 'Software', 'Marketing', 'Hardware', 'Consulting', 'Travel', 'Office Supplies'];
+        const departments = ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance', 'Operations'];
+        
+        const CURRENCY_RATES = { USD: 1, INR: 83.12, SGD: 1.34 };
+        let currentCurrency = 'USD';
+        let currentPage = 1;
+        const itemsPerPage = 10;
+        let sortField = 'date';
+        let sortOrder = 'desc';
+        let allTransactions = [];
+        let filteredTransactions = [];
+
+        function generateTransactions() {
+            return Array.from({ length: 100 }, (_, i) => ({
+                id: `TXN-${String(i + 1).padStart(5, '0')}`,
+                vendor: vendors[Math.floor(Math.random() * vendors.length)],
+                amount: Math.floor(Math.random() * 50000) + 1000,
+                category: categories[Math.floor(Math.random() * categories.length)],
+                department: departments[Math.floor(Math.random() * departments.length)],
+                date: `2026-01-${String(Math.floor(Math.random() * 20) + 1).padStart(2, '0')}`,
+                status: Math.random() > 0.2 ? 'Approved' : 'Pending'
+            }));
+        }
+
+        function getCurrencySymbol() {
+            return { USD: '$', INR: '₹', SGD: 'S$' }[currentCurrency];
+        }
+
+        function convertCurrency(amount) {
+            return (amount * CURRENCY_RATES[currentCurrency]).toFixed(2);
+        }
+
+        function changeCurrency(currency) {
+            currentCurrency = currency;
+            document.querySelectorAll('.currency-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent === currency);
+            });
+            updateStats();
+            updateChart();
+            renderTable();
+        }
+
+        function applyFilters() {
+            const category = document.getElementById('filterCategory').value;
+            const department = document.getElementById('filterDepartment').value;
+            const status = document.getElementById('filterStatus').value;
+
+            filteredTransactions = allTransactions.filter(txn => {
+                if (category !== 'All' && txn.category !== category) return false;
+                if (department !== 'All' && txn.department !== department) return false;
+                if (status !== 'All' && txn.status !== status) return false;
+                return true;
+            });
+
+            currentPage = 1;
+            sortTransactions();
+            updateStats();
+            updateChart();
+            renderTable();
+            updatePagination();
+        }
+
+        function sortTransactions() {
+            filteredTransactions.sort((a, b) => {
+                let aVal = a[sortField];
+                let bVal = b[sortField];
+                
+                if (sortField === 'amount') {
+                    aVal = Number(aVal);
+                    bVal = Number(bVal);
+                }
+                
+                if (aVal < bVal) return sortOrder === 'asc' ? -1 : 1;
+                if (aVal > bVal) return sortOrder === 'asc' ? 1 : -1;
+                return 0;
+            });
+        }
+
+        function sortTable(field) {
+            if (sortField === field) {
+                sortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortField = field;
+                sortOrder = 'asc';
+            }
+            sortTransactions();
+            renderTable();
+        }
+
+        function updateStats() {
+            const total = filteredTransactions.reduce((sum, t) => sum + t.amount, 0);
+            const avg = total / filteredTransactions.length || 0;
+            const approved = filteredTransactions.filter(t => t.status === 'Approved').length;
+
+            document.getElementById('totalSpend').textContent = getCurrencySymbol() + convertCurrency(total);
+            document.getElementById('avgTransaction').textContent = getCurrencySymbol() + convertCurrency(avg);
+            document.getElementById('totalTransactions').textContent = filteredTransactions.length;
+            document.getElementById('approvedCount').textContent = approved;
+        }
+
+        function updateChart() {
+            const breakdown = {};
+            filteredTransactions.forEach(txn => {
+                breakdown[txn.category] = (breakdown[txn.category] || 0) + txn.amount;
+            });
+            
+            const sorted = Object.entries(breakdown).sort((a, b) => b[1] - a[1]).slice(0, 5);
+            const max = Math.max(...sorted.map(([, v]) => v));
+
+            const html = sorted.map(([cat, amt]) => `
+                <div class="chart-bar">
+                    <div class="chart-bar-header">
+                        <span class="chart-bar-label">${cat}</span>
+                        <span class="chart-bar-value">${getCurrencySymbol()}${convertCurrency(amt)}</span>
+                    </div>
+                    <div class="chart-bar-track">
+                        <div class="chart-bar-fill" style="width: ${(amt / max) * 100}%"></div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('chartContainer').innerHTML = html;
+        }
+
+        function renderTable() {
+            const start = (currentPage - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const page = filteredTransactions.slice(start, end);
+
+            const html = page.map(txn => `
+                <tr>
+                    <td style="font-weight: 600;">${txn.id}</td>
+                    <td>${txn.vendor}</td>
+                    <td>${txn.category}</td>
+                    <td>${txn.department}</td>
+                    <td style="font-weight: bold;">${getCurrencySymbol()}${convertCurrency(txn.amount)}</td>
+                    <td>${txn.date}</td>
+                    <td><span class="status-badge status-${txn.status.toLowerCase()}">${txn.status}</span></td>
+                </tr>
+            `).join('');
+
+            document.getElementById('tableBody').innerHTML = html;
+        }
+
+        function updatePagination() {
+            const totalPages = Math.ceil(filteredTransactions.length / itemsPerPage);
+            const start = (currentPage - 1) * itemsPerPage + 1;
+            const end = Math.min(currentPage * itemsPerPage, filteredTransactions.length);
+
+            document.getElementById('paginationInfo').textContent = 
+                `Showing ${start} to ${end} of ${filteredTransactions.length} transactions`;
+
+            document.getElementById('prevBtn').disabled = currentPage === 1;
+            document.getElementById('nextBtn').disabled = currentPage === totalPages;
+
+            let pageHTML = '';
+            for (let i = 1; i <= Math.min(5, totalPages); i++) {
+                pageHTML += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+            }
+            document.getElementById('pageNumbers').innerHTML = pageHTML;
+        }
+
+        function previousPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                renderTable();
+                updatePagination();
+            }
+        }
+
+        function nextPage() {
+            const totalPages = Math.ceil(filteredTransactions.length / itemsPerPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderTable();
+                updatePagination();
+            }
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            renderTable();
+            updatePagination();
+        }
+
+        // Initialize
+        function init() {
+            allTransactions = generateTransactions();
+            filteredTransactions = [...allTransactions];
+
+            // Populate filter dropdowns
+            const catSelect = document.getElementById('filterCategory');
+            categories.forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat;
+                option.textContent = cat;
+                catSelect.appendChild(option);
+            });
+
+            const deptSelect = document.getElementById('filterDepartment');
+            departments.forEach(dept => {
+                const option = document.createElement('option');
+                option.value = dept;
+                option.textContent = dept;
+                deptSelect.appendChild(option);
+            });
+
+            sortTransactions();
+            updateStats();
+            updateChart();
+            renderTable();
+            updatePagination();
+        }
+
+        init();
+    </script>
+</body>
+</html>

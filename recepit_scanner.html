@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt Scanner & Expense Parser</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #fef3c7 0%, #fed7aa 50%, #fef08a 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 4rem;
+            height: 4rem;
+            background: linear-gradient(135deg, #d97706, #ea580c);
+            border-radius: 50%;
+            margin-bottom: 1rem;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .header-icon svg {
+            width: 2rem;
+            height: 2rem;
+            color: white;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: #78350f;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: #92400e;
+            font-size: 1.1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            border: 2px solid #fde68a;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #78350f;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header svg {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+
+        .upload-zone {
+            border: 3px dashed #fbbf24;
+            border-radius: 1rem;
+            padding: 3rem;
+            text-align: center;
+            background: #fef3c7;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-zone:hover {
+            background: #fde68a;
+            border-color: #f59e0b;
+        }
+
+        .upload-zone.dragging {
+            border-color: #f97316;
+            background: #ffedd5;
+        }
+
+        .upload-zone svg {
+            width: 4rem;
+            height: 4rem;
+            color: #d97706;
+            margin: 0 auto 1rem;
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #78350f;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-subtext {
+            color: #92400e;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .preview-section {
+            margin-top: 1.5rem;
+        }
+
+        .preview-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #78350f;
+            margin-bottom: 0.5rem;
+        }
+
+        .preview-box {
+            position: relative;
+            border: 2px solid #fde68a;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            background: #f9fafb;
+        }
+
+        .preview-box img {
+            width: 100%;
+            height: 16rem;
+            object-fit: contain;
+        }
+
+        .processing-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .spinner {
+            width: 3rem;
+            height: 3rem;
+            border: 4px solid white;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #78350f;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-label svg {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid #fde68a;
+            border-radius: 0.5rem;
+            background: #fef3c7;
+            font-size: 1rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: #f97316;
+        }
+
+        textarea {
+            resize: vertical;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .btn-primary {
+            flex: 1;
+            padding: 1rem;
+            background: linear-gradient(135deg, #d97706, #ea580c);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            padding: 1rem 1.5rem;
+            background: transparent;
+            border: 2px solid #fcd34d;
+            color: #92400e;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-secondary:hover {
+            background: #fef3c7;
+        }
+
+        .success-message {
+            text-align: center;
+            padding: 3rem;
+        }
+
+        .success-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 5rem;
+            height: 5rem;
+            background: #dcfce7;
+            border-radius: 50%;
+            margin-bottom: 1rem;
+        }
+
+        .success-icon svg {
+            width: 3rem;
+            height: 3rem;
+            color: #16a34a;
+        }
+
+        .success-title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #15803d;
+            margin-bottom: 0.5rem;
+        }
+
+        .success-text {
+            color: #4b5563;
+            margin-bottom: 1.5rem;
+        }
+
+        .info-section {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            border: 2px solid #fde68a;
+        }
+
+        .info-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #78350f;
+            margin-bottom: 1rem;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        .info-item {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .info-number {
+            flex-shrink: 0;
+            width: 2.5rem;
+            height: 2.5rem;
+            background: #fef3c7;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #92400e;
+        }
+
+        .info-content h4 {
+            font-weight: 600;
+            color: #78350f;
+            margin-bottom: 0.25rem;
+        }
+
+        .info-content p {
+            color: #92400e;
+            font-size: 0.9rem;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-icon">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+            </div>
+            <h1>Receipt Scanner & Expense Parser</h1>
+            <p class="subtitle">Automated expense tracking with intelligent OCR technology</p>
+        </div>
+
+        <div class="grid">
+            <!-- Upload Card -->
+            <div class="card">
+                <div class="card-header">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                    Upload Receipt
+                </div>
+                
+                <div id="uploadZone" class="upload-zone">
+                    <input type="file" id="fileInput" accept="image/*">
+                    <label for="fileInput" style="cursor: pointer;">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        <p class="upload-text">Drag & drop receipt image</p>
+                        <p class="upload-subtext">or click to browse</p>
+                    </label>
+                </div>
+
+                <div id="previewSection" class="preview-section hidden">
+                    <div class="preview-title">Receipt Preview</div>
+                    <div class="preview-box">
+                        <img id="previewImage" src="" alt="Receipt">
+                        <div id="processingOverlay" class="processing-overlay hidden">
+                            <div>
+                                <div class="spinner"></div>
+                                <p style="font-weight: 500;">Processing receipt...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Card -->
+            <div class="card">
+                <div class="card-header">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                    </svg>
+                    Expense Details
+                </div>
+
+                <div id="formSection">
+                    <div class="form-group">
+                        <label class="form-label">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                            Merchant Name
+                        </label>
+                        <input type="text" id="merchant" placeholder="Enter merchant name">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            Date
+                        </label>
+                        <input type="date" id="date">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Total Amount
+                        </label>
+                        <input type="number" id="total" step="0.01" placeholder="0.00">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                            </svg>
+                            Category
+                        </label>
+                        <select id="category">
+                            <option value="">Select category</option>
+                            <option value="Groceries">Groceries</option>
+                            <option value="Transportation">Transportation</option>
+                            <option value="Dining">Dining</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            Items/Notes
+                        </label>
+                        <textarea id="items" rows="3" placeholder="Additional details or items"></textarea>
+                    </div>
+
+                    <div class="button-group">
+                        <button id="submitBtn" class="btn-primary">Save Expense</button>
+                        <button id="resetBtn" class="btn-secondary">✕</button>
+                    </div>
+                </div>
+
+                <div id="successSection" class="success-message hidden">
+                    <div class="success-icon">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <h3 class="success-title">Expense Saved!</h3>
+                    <p class="success-text">Your receipt has been processed successfully</p>
+                    <button id="newReceiptBtn" class="btn-primary" style="max-width: 300px; margin: 0 auto;">Process Another Receipt</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Section -->
+        <div class="info-section">
+            <h3 class="info-title">How It Works</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-number">1</div>
+                    <div class="info-content">
+                        <h4>Upload Receipt</h4>
+                        <p>Drag and drop or click to upload your receipt image</p>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-number">2</div>
+                    <div class="info-content">
+                        <h4>Auto-Extract Data</h4>
+                        <p>OCR technology automatically extracts expense details</p>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-number">3</div>
+                    <div class="info-content">
+                        <h4>Review & Submit</h4>
+                        <p>Verify auto-filled data or make manual edits before saving</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const previewSection = document.getElementById('previewSection');
+        const previewImage = document.getElementById('previewImage');
+        const processingOverlay = document.getElementById('processingOverlay');
+        const formSection = document.getElementById('formSection');
+        const successSection = document.getElementById('successSection');
+        const submitBtn = document.getElementById('submitBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const newReceiptBtn = document.getElementById('newReceiptBtn');
+
+        // Form fields
+        const merchantInput = document.getElementById('merchant');
+        const dateInput = document.getElementById('date');
+        const totalInput = document.getElementById('total');
+        const categoryInput = document.getElementById('category');
+        const itemsInput = document.getElementById('items');
+
+        // Drag and drop
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragging');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragging');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragging');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                processFile(file);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                processFile(file);
+            }
+        });
+
+        function processFile(file) {
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewSection.classList.remove('hidden');
+                processingOverlay.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+
+            // Simulate OCR processing
+            setTimeout(() => {
+                processingOverlay.classList.add('hidden');
+                
+                // Auto-fill form with mock data
+                merchantInput.value = 'WHOLE FOODS MARKET';
+                dateInput.value = '2026-01-15';
+                totalInput.value = '87.42';
+                categoryInput.value = 'Groceries';
+                itemsInput.value = 'Organic vegetables, Fresh bread, Coffee beans';
+            }, 2000);
+        }
+
+        submitBtn.addEventListener('click', () => {
+            if (merchantInput.value.trim()) {
+                formSection.classList.add('hidden');
+                successSection.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    resetForm();
+                }, 3000);
+            }
+        });
+
+        resetBtn.addEventListener('click', resetForm);
+        newReceiptBtn.addEventListener('click', resetForm);
+
+        function resetForm() {
+            merchantInput.value = '';
+            dateInput.value = '';
+            totalInput.value = '';
+            categoryInput.value = '';
+            itemsInput.value = '';
+            previewImage.src = '';
+            previewSection.classList.add('hidden');
+            formSection.classList.remove('hidden');
+            successSection.classList.add('hidden');
+            fileInput.value = '';
+        }
+    </script>
+</body>
+</html>
